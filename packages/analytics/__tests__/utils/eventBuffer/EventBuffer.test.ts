@@ -111,4 +111,60 @@ describe('EventBuffer', () => {
 			done();
 		}, 150);
 	});
+
+	describe('release()', () => {
+		afterEach(() => {
+			jest.useRealTimers();
+		});
+
+		it('clears the flush interval so the released buffer is not ticked forever', () => {
+			jest.useFakeTimers();
+
+			const eventBuffer = new EventBuffer<TestEvent>(
+				{
+					bufferSize: 10,
+					flushSize: 1,
+					flushInterval: 25,
+				},
+				() => () => Promise.resolve([]),
+			);
+
+			expect(jest.getTimerCount()).toEqual(1);
+
+			eventBuffer.release();
+
+			expect(jest.getTimerCount()).toEqual(0);
+		});
+
+		it('does not submit events again after release()', async () => {
+			jest.useFakeTimers();
+
+			const failedEvent: TestEvent = { id: '1', timestamp: 1 };
+			const analyticsClient = jest.fn(() => Promise.resolve([failedEvent]));
+			const eventBuffer = new EventBuffer<TestEvent>(
+				{
+					bufferSize: 10,
+					flushSize: 1,
+					flushInterval: 25,
+				},
+				() => analyticsClient,
+			);
+
+			eventBuffer.append({ id: '1', timestamp: 1 });
+
+			jest.advanceTimersByTime(25);
+			await Promise.resolve();
+
+			// the first flush failed and its event was reinserted for resend
+			expect(analyticsClient).toHaveBeenCalledTimes(1);
+			expect(eventBuffer.length).toEqual(1);
+
+			eventBuffer.release();
+
+			jest.advanceTimersByTime(25 * 10);
+			await Promise.resolve();
+
+			expect(analyticsClient).toHaveBeenCalledTimes(1);
+		});
+	});
 });
