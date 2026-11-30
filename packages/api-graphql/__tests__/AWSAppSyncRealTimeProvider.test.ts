@@ -1301,7 +1301,12 @@ describe('AWSAppSyncRealTimeProvider', () => {
 					};
 
 					const nextSocket = async (previous: WebSocket) => {
+						// Fail fast with a clear message when no retry opens a new socket
+						const deadline = Date.now() + 2000;
 						while (fakeWebSocketInterface.webSocket === previous) {
+							if (Date.now() > deadline) {
+								throw new Error('Expected the retry to open a new WebSocket');
+							}
 							await delay(10);
 						}
 						await fakeWebSocketInterface.readyForUse;
@@ -1322,9 +1327,8 @@ describe('AWSAppSyncRealTimeProvider', () => {
 							}),
 						});
 
-					// Socket B acks and starts the subscription, then the test sends a late
-					// close and a late ack on socket A through the handlers that A has now
-					const connectBThenTouchA = async (socketA: WebSocket) => {
+					// The retry opens socket B, and socket B acks and starts the subscription
+					const connectB = async (socketA: WebSocket) => {
 						const socketB = await nextSocket(socketA);
 						await openSocket();
 						expect((provider as any).awsRealTimeSocket).toBe(socketB);
@@ -1336,6 +1340,12 @@ describe('AWSAppSyncRealTimeProvider', () => {
 						while (!(provider as any).keepAliveHeartbeatIntervalId) {
 							await delay(5);
 						}
+					};
+
+					// Socket B connects, then the test sends a late close and a late ack on
+					// socket A through the handlers that A has now
+					const connectBThenTouchA = async (socketA: WebSocket) => {
+						await connectB(socketA);
 
 						const keepAliveId = (provider as any).keepAliveHeartbeatIntervalId;
 						expect(keepAliveId).toBeDefined();
@@ -1439,6 +1449,86 @@ describe('AWSAppSyncRealTimeProvider', () => {
 							});
 						});
 					}, 10_000);
+
+					test('the ack timer of a socket that closed before its ack does not fire after the retry socket connects', async () => {
+						newSocketEachCall();
+
+						// The ack timeout is longer than the retry delay, as in production, so the
+						// retry socket connects before the ack timer of the first socket is due
+						await replaceConstant('CONNECTION_INIT_TIMEOUT', 1000, async () => {
+							await replaceConstant('MAX_DELAY_MS', 5000, async () => {
+								const observer = provider.subscribe({
+									appSyncGraphqlEndpoint: 'ws://localhost:8080',
+								});
+								observer.subscribe({ error: () => {} });
+
+								await fakeWebSocketInterface.readyForUse;
+								const socketA = fakeWebSocketInterface.webSocket;
+								await openSocket();
+								const recordSpy = jest.spyOn(
+									(provider as any).connectionStateMonitor,
+									'record',
+								);
+
+								// The server or a proxy closes socket A before its ack
+								socketA.onclose?.(new CloseEvent('close', {}));
+
+								await connectB(socketA);
+								const keepAliveId = (provider as any)
+									.keepAliveHeartbeatIntervalId;
+								expect(
+									fakeWebSocketInterface.hubConnectionListener
+										.currentConnectionState,
+								).toBe(CS.Connected);
+
+								// Wait past the time when the ack timer of socket A was due
+								await delay(1100);
+
+								expect(recordSpy).not.toHaveBeenCalledWith(
+									CONNECTION_CHANGE.CONNECTION_FAILED,
+								);
+								expect((provider as any).keepAliveHeartbeatIntervalId).toBe(
+									keepAliveId,
+								);
+								expect(
+									fakeWebSocketInterface.hubConnectionListener
+										.currentConnectionState,
+								).toBe(CS.Connected);
+								recordSpy.mockRestore();
+							});
+						});
+					}, 10_000);
+
+					test('the retry opens a new socket when the close of a socket whose ack timed out throws', async () => {
+						newSocketEachCall();
+
+						await replaceConstant('CONNECTION_INIT_TIMEOUT', 20, async () => {
+							await replaceConstant('MAX_DELAY_MS', 5000, async () => {
+								const observer = provider.subscribe({
+									appSyncGraphqlEndpoint: 'ws://localhost:8080',
+								});
+								observer.subscribe({ error: () => {} });
+
+								await fakeWebSocketInterface.readyForUse;
+								const socketA = fakeWebSocketInterface.webSocket;
+								// A WebSocket polyfill, or a socket in an unexpected state, throws on close
+								const closeA = jest
+									.spyOn(socketA, 'close')
+									.mockImplementationOnce(() => {
+										throw new Error('close failed');
+									});
+								await openSocket();
+
+								// Wait past the ack timeout of socket A
+								await delay(40);
+
+								expect(closeA).toHaveBeenCalledWith(3001);
+								expect((provider as any).awsRealTimeSocket).toBeUndefined();
+
+								await connectBThenTouchA(socketA);
+							});
+						});
+					});
 
 					test('close() during the handshake resolves when the ack times out before the close event', async () => {
 						await replaceConstant('CONNECTION_INIT_TIMEOUT', 20, async () => {
