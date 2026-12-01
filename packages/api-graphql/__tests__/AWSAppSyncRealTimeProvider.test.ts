@@ -1284,6 +1284,78 @@ describe('AWSAppSyncRealTimeProvider', () => {
 					});
 				});
 
+				describe('a subscription restarted by a reconnect', () => {
+					const startAckTimeoutMs = 500;
+
+					test('does not fail when the start ack timer of the first start runs out after the restart is acknowledged', async () => {
+						await replaceConstant(
+							'START_ACK_TIMEOUT',
+							startAckTimeoutMs,
+							async () => {
+								const newWebSocketSpy = jest.spyOn(
+									fakeWebSocketInterface,
+									'newWebSocket',
+								);
+								const sendSpy = jest.spyOn(
+									fakeWebSocketInterface.webSocket,
+									'send',
+								);
+								const startMessageCount = () =>
+									sendSpy.mock.calls.filter(
+										([data]) =>
+											JSON.parse(String(data)).type === MESSAGE_TYPES.GQL_START,
+									).length;
+								const waitFor = async (condition: () => boolean) => {
+									const deadline = Date.now() + startAckTimeoutMs;
+									while (!condition()) {
+										if (Date.now() > deadline) {
+											throw new Error('Condition not met in time');
+										}
+										await delay(5);
+									}
+								};
+								const onSubscriptionError = jest.fn();
+
+								const observer = provider.subscribe({
+									appSyncGraphqlEndpoint: 'ws://localhost:8080',
+									onSubscriptionError,
+								});
+								observer.subscribe({ error: () => {} });
+
+								// The first start is sent, then the socket closes before its start ack
+								await fakeWebSocketInterface.readyForUse;
+								await fakeWebSocketInterface.triggerOpen();
+								await fakeWebSocketInterface.handShakeMessage();
+								await waitFor(() => startMessageCount() === 1);
+								await fakeWebSocketInterface.triggerClose();
+
+								// The reconnect restarts the subscription and AppSync acknowledges it
+								await waitFor(() => newWebSocketSpy.mock.calls.length === 2);
+								await fakeWebSocketInterface.triggerOpen();
+								await fakeWebSocketInterface.handShakeMessage();
+								await waitFor(() => startMessageCount() === 2);
+								await fakeWebSocketInterface.startAckMessage();
+								await fakeWebSocketInterface.keepAlive();
+								await fakeWebSocketInterface.waitUntilConnectionStateIn([
+									CS.Connected,
+								]);
+
+								// Outlast the start ack timer of the first start
+								await delay(startAckTimeoutMs + 100);
+
+								expect(onSubscriptionError).not.toHaveBeenCalled();
+								// A third start would reuse the subscription id, which AppSync
+								// rejects with DuplicatedOperationError
+								expect(startMessageCount()).toBe(2);
+								expect(
+									fakeWebSocketInterface.hubConnectionListener
+										.currentConnectionState,
+								).toBe(CS.Connected);
+							},
+						);
+					});
+				});
+
 				describe('a handshake that fails before the retry', () => {
 					// Each call opens a new fake socket, so the test can tell socket A from socket B
 					const newSocketEachCall = () => {
