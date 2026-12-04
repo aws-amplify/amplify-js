@@ -4,7 +4,6 @@
 import { isBrowser } from '@aws-amplify/core/internals/utils';
 import { ConsoleLogger } from '@aws-amplify/core';
 
-import { EventBuffer } from '../../../utils';
 import { PersonalizeBufferEvent, PersonalizeEvent } from '../types';
 
 enum HTML5_MEDIA_EVENT {
@@ -30,6 +29,12 @@ type IRecordEvent = (
 	eventType: string,
 	properties: Record<string, unknown>,
 ) => void;
+
+/**
+ * Records one media event. The caller resolves it for every event, so that events recorded after an
+ * identity or credentials change are sent through the session that is current at that time.
+ */
+type IRecordMediaEvent = (event: PersonalizeBufferEvent) => void;
 
 interface MediaAutoTrackConfig {
 	trackingId: string;
@@ -164,11 +169,11 @@ const checkElementLoaded = (interval: number, maxTries: number) => {
 const recordEvent =
 	(
 		config: MediaAutoTrackConfig,
-		eventBuffer: EventBuffer<PersonalizeBufferEvent>,
+		recordMediaEvent: IRecordMediaEvent,
 	): IRecordEvent =>
 	(eventType: string, properties: Record<string, unknown>) => {
 		// override eventType and merge properties
-		eventBuffer.append({
+		recordMediaEvent({
 			...config,
 			event: {
 				...config.event,
@@ -184,7 +189,7 @@ const recordEvent =
 
 export const autoTrackMedia = async (
 	config: MediaAutoTrackConfig,
-	eventBuffer: EventBuffer<PersonalizeBufferEvent>,
+	recordMediaEvent: IRecordMediaEvent,
 ) => {
 	const { eventType, properties } = config.event;
 	const { domElementId, ...otherProperties } = properties;
@@ -218,7 +223,7 @@ export const autoTrackMedia = async (
 			case MEDIA_TYPE.IFRAME:
 				startIframeAutoTracking(
 					element,
-					recordEvent(autoTrackConfigWithoutDomElementId, eventBuffer),
+					recordEvent(autoTrackConfigWithoutDomElementId, recordMediaEvent),
 				);
 				break;
 			case MEDIA_TYPE.VIDEO:
@@ -226,7 +231,7 @@ export const autoTrackMedia = async (
 				if (element instanceof HTMLMediaElement) {
 					startHTMLMediaAutoTracking(
 						element,
-						recordEvent(autoTrackConfigWithoutDomElementId, eventBuffer),
+						recordEvent(autoTrackConfigWithoutDomElementId, recordMediaEvent),
 					);
 				}
 				break;
