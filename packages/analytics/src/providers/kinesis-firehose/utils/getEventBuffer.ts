@@ -132,9 +132,10 @@ export const getEventBuffer = ({
 			replacedEventBuffer.flushAll().finally(() => {
 				replacedEventBuffer.release();
 			});
-			// Drop the client cached for the previous credentials (the final flush above caches another
-			// one), or the next call would replace the new buffer again: like a buffer created for a new
-			// session, it has not sent anything yet and caches its own client with its first flush.
+			// Drop the client cached for the previous credentials, or the next call would see the credentials
+			// change again and replace the new buffer: the final flush above caches another such client when
+			// it has events to send, and otherwise the entry from an earlier flush is still there. Like a
+			// buffer created for a new session, the new buffer caches its own client with its first flush.
 			delete cachedClients[sessionIdentityKey];
 		}
 
