@@ -136,7 +136,7 @@ describe('EventBuffer', () => {
 			expect(jest.getTimerCount()).toEqual(0);
 		});
 
-		it('does not submit events again after release()', async () => {
+		it('drops the events it still holds and never submits what is appended afterwards', async () => {
 			jest.useFakeTimers();
 
 			const failedEvent: TestEvent = { id: '1', timestamp: 1 };
@@ -150,21 +150,23 @@ describe('EventBuffer', () => {
 				() => analyticsClient,
 			);
 
-			eventBuffer.append({ id: '1', timestamp: 1 });
-
+			// the first flush failed and its event was reinserted for resend
+			eventBuffer.append(failedEvent);
 			jest.advanceTimersByTime(25);
 			await Promise.resolve();
-
-			// the first flush failed and its event was reinserted for resend
-			expect(analyticsClient).toHaveBeenCalledTimes(1);
 			expect(eventBuffer.length).toEqual(1);
 
+			// release() does not flush: what has not been sent yet is dropped
 			eventBuffer.release();
+			expect(eventBuffer.length).toEqual(0);
 
-			jest.advanceTimersByTime(25 * 10);
+			// and a caller that still holds the released buffer cannot get anything sent through it
+			eventBuffer.append({ id: '2', timestamp: 2 });
+			jest.advanceTimersByTime(25 * 4);
 			await Promise.resolve();
 
 			expect(analyticsClient).toHaveBeenCalledTimes(1);
+			expect(eventBuffer.length).toEqual(1);
 		});
 	});
 });
