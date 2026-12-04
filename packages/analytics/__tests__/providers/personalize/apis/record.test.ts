@@ -177,9 +177,62 @@ describe('Analytics Personalize API: record', () => {
 				...mockCachedSession,
 				event: updatedMockRecordInput,
 			},
-			mockEventBuffer,
+			expect.any(Function),
 		);
 		expect(mockAppend).not.toHaveBeenCalled();
+	});
+
+	// Records a MediaAutoTrack event and returns the function it installed to record media events.
+	const getMediaEventRecorder = async () => {
+		record({
+			...mockRecordInput,
+			eventType: MEDIA_AUTO_TRACK_EVENT_TYPE,
+		});
+		await new Promise(process.nextTick);
+
+		return mockAutoTrackMedia.mock.calls[0][1] as jest.Mock;
+	};
+
+	const mockMediaEvent = {
+		trackingId: mockPersonalizeConfig.trackingId,
+		...mockCachedSession,
+		event: { ...mockRecordInput, eventType: 'Pause' },
+		timestamp: 0,
+	};
+
+	it('records auto-tracked media events through the buffer of the session current at that time', async () => {
+		const recordMediaEvent = await getMediaEventRecorder();
+
+		// the session changes while the element keeps being tracked
+		const mockAppendOfNewSession = jest.fn();
+		mockGetEventBuffer.mockImplementation(() => ({
+			append: mockAppendOfNewSession,
+		}));
+
+		recordMediaEvent(mockMediaEvent);
+
+		await new Promise(process.nextTick);
+		expect(mockResolveCredentials).toHaveBeenCalledTimes(2);
+		expect(mockGetEventBuffer).toHaveBeenCalledTimes(2);
+		expect(mockAppend).not.toHaveBeenCalled();
+		expect(mockAppendOfNewSession).toHaveBeenCalledWith(mockMediaEvent);
+	});
+
+	it('flushes the buffer when an auto-tracked media event fills it', async () => {
+		const recordMediaEvent = await getMediaEventRecorder();
+
+		const mockFlushAll = jest.fn();
+		const fullEventBuffer = { append: jest.fn(), flushAll: mockFlushAll };
+		Object.defineProperty(fullEventBuffer, 'length', {
+			get: () => mockPersonalizeConfig.bufferSize,
+		});
+		mockGetEventBuffer.mockImplementation(() => fullEventBuffer);
+
+		recordMediaEvent(mockMediaEvent);
+
+		await new Promise(process.nextTick);
+		expect(fullEventBuffer.append).toHaveBeenCalledWith(mockMediaEvent);
+		expect(mockFlushAll).toHaveBeenCalledTimes(1);
 	});
 
 	it('flushEvents when buffer size is full', async () => {
