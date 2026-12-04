@@ -103,6 +103,12 @@ export const getEventBuffer = ({
 			return events => submitEvents(events, kinesisClient, resendLimit);
 		};
 
+		// The buffer this call replaces when the credentials of the same identity have changed. It is
+		// not released by the loop below, which only covers the other sessions.
+		const replacedEventBuffer = credentialsHaveChanged
+			? eventBufferMap[sessionIdentityKey]
+			: undefined;
+
 		// create new session
 		eventBufferMap[sessionIdentityKey] = new EventBuffer<KinesisBufferEvent>(
 			{
@@ -112,6 +118,16 @@ export const getEventBuffer = ({
 			},
 			getKinesisClient,
 		);
+
+		if (replacedEventBuffer) {
+			replacedEventBuffer.flushAll().finally(() => {
+				replacedEventBuffer.release();
+			});
+			// Drop the client cached for the previous credentials (the final flush above caches another
+			// one), or the next call would replace the new buffer again: like a buffer created for a new
+			// session, it has not sent anything yet and caches its own client with its first flush.
+			delete cachedClients[sessionIdentityKey];
+		}
 
 		// release other sessions
 		const releaseSessionKeys = Object.keys(eventBufferMap).filter(
