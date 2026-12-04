@@ -10,6 +10,7 @@ import abortMultipartUploadCases from './abortMultipartUpload';
 import listPartsCases from './listParts';
 import copyObjectCases from './copyObject';
 import deleteObjectCases from './deleteObject';
+import deleteObjectsCases from './deleteObjects';
 import getObjectCases from './getObject';
 import headObjectCases from './headObject';
 import getDataAccess from './getDataAccess';
@@ -25,6 +26,7 @@ export default [
 	...listPartsCases,
 	...copyObjectCases,
 	...deleteObjectCases,
+	...deleteObjectsCases,
 	...getObjectCases,
 	...headObjectCases,
 	...listCallerAccessGrants,
