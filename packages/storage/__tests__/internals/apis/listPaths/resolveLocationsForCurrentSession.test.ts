@@ -126,6 +126,78 @@ describe('resolveLocationsForCurrentSession', () => {
 		]);
 	});
 
+	it('should match group access rules by exact group name', () => {
+		const result = resolveLocationsForCurrentSession({
+			buckets: {
+				bucket1: {
+					bucketName: 'bucket1',
+					region: 'region1',
+					paths: {
+						'superadmin-only/*': {
+							groupssuperadmin: ['get', 'list', 'write', 'delete'],
+						},
+						'shared/*': {
+							groupssuperadmin: ['delete'],
+							groupsadmin: ['get', 'list'],
+						},
+						'public/*': {
+							guest: ['get', 'list'],
+						},
+						// eslint-disable-next-line no-template-curly-in-string
+						'protected/${cognito-identity.amazonaws.com:sub}/*': {
+							entityidentity: ['get', 'list', 'write', 'delete'],
+						},
+					},
+				},
+			},
+			isAuthenticated: true,
+			identityId: 'us-east-1:123',
+			userGroup: 'admin',
+		});
+
+		expect(result).toEqual([
+			{
+				type: 'PREFIX',
+				permission: ['get', 'list'],
+				bucket: 'bucket1',
+				prefix: 'shared/*',
+			},
+		]);
+
+		const bucketsWithGuestAndIdentityRules: Record<string, BucketInfo> = {
+			bucket1: {
+				bucketName: 'bucket1',
+				region: 'region1',
+				paths: {
+					'public/*': {
+						guest: ['get', 'list'],
+					},
+					// eslint-disable-next-line no-template-curly-in-string
+					'protected/${cognito-identity.amazonaws.com:sub}/*': {
+						entityidentity: ['get', 'list', 'write', 'delete'],
+					},
+				},
+			},
+		};
+
+		expect(
+			resolveLocationsForCurrentSession({
+				buckets: bucketsWithGuestAndIdentityRules,
+				isAuthenticated: true,
+				userGroup: 'guest',
+			}),
+		).toEqual([]);
+
+		expect(
+			resolveLocationsForCurrentSession({
+				buckets: bucketsWithGuestAndIdentityRules,
+				isAuthenticated: true,
+				identityId: 'us-east-1:123',
+				userGroup: 'entity',
+			}),
+		).toEqual([]);
+	});
+
 	it('should continue to next bucket when paths are not defined', () => {
 		const result = resolveLocationsForCurrentSession({
 			buckets: {
