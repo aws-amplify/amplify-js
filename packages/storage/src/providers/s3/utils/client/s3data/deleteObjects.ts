@@ -43,7 +43,6 @@ const deleteObjectsSerializer = async (
 ): Promise<HttpRequest> => {
 	const url = new AmplifyUrl(endpoint.url.toString());
 	validateS3RequiredParameter(!!input.Delete, 'Delete');
-	url.pathname = url.pathname.replace(/\/$/, '') || '/';
 	url.search = new AmplifyUrlSearchParams({
 		delete: '',
 	}).toString();
