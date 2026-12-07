@@ -10,7 +10,10 @@ class AmplifyRtnPasskeysDelegate: NSObject,
 {
 	private static let PUBLIC_KEY_TYPE = "public-key"
 	private static let PLATFORM_ATTACHMENT = "platform"
-	private static let INTERNAL_TRANSPORT = "internal"
+	private static let CROSS_PLATFORM_ATTACHMENT = "cross-platform"
+	// Safari's `getTransports()` for a platform passkey, sorted. Without `hybrid`,
+	// browsers on other devices offer no QR (hybrid) sign-in for the passkey.
+	private static let PLATFORM_TRANSPORTS = ["hybrid", "internal"]
 
 	private static let ERROR_MAP: [Int: String] = [
 		1000: "UNKNOWN",
@@ -63,20 +66,16 @@ class AmplifyRtnPasskeysDelegate: NSObject,
 
 		case let registrationCredential
 			as ASAuthorizationPlatformPublicKeyCredentialRegistration:
-			let registrationResult: NSDictionary = [
-				"id": registrationCredential.credentialID.toBase64UrlEncodedString(),
-				"rawId": registrationCredential.credentialID.toBase64UrlEncodedString(),
-				"authenticatorAttachment": AmplifyRtnPasskeysDelegate
-					.PLATFORM_ATTACHMENT,
-				"type": AmplifyRtnPasskeysDelegate.PUBLIC_KEY_TYPE,
-				"response": [
-					"attestationObject": registrationCredential.rawAttestationObject!
-						.toBase64UrlEncodedString(),
-					"clientDataJSON": registrationCredential.rawClientDataJSON
-						.toBase64UrlEncodedString(),
-					"transports": [AmplifyRtnPasskeysDelegate.INTERNAL_TRANSPORT],
-				],
-			]
+			var isCrossPlatform = false
+			if #available(iOS 16.6, *) {
+				isCrossPlatform = registrationCredential.attachment == .crossPlatform
+			}
+
+			let registrationResult = AmplifyRtnPasskeysDelegate.registrationResult(
+				credentialID: registrationCredential.credentialID,
+				rawAttestationObject: registrationCredential.rawAttestationObject!,
+				rawClientDataJSON: registrationCredential.rawClientDataJSON,
+				isCrossPlatform: isCrossPlatform)
 
 			_resultHandler.handleSuccess(registrationResult)
 
@@ -84,6 +83,27 @@ class AmplifyRtnPasskeysDelegate: NSObject,
 			_resultHandler.handleError(
 				errorName: "FAILED", errorMessage: nil, error: nil)
 		}
+	}
+
+	static func registrationResult(
+		credentialID: Data,
+		rawAttestationObject: Data,
+		rawClientDataJSON: Data,
+		isCrossPlatform: Bool
+	) -> NSDictionary {
+		return [
+			"id": credentialID.toBase64UrlEncodedString(),
+			"rawId": credentialID.toBase64UrlEncodedString(),
+			"authenticatorAttachment": isCrossPlatform
+				? AmplifyRtnPasskeysDelegate.CROSS_PLATFORM_ATTACHMENT
+				: AmplifyRtnPasskeysDelegate.PLATFORM_ATTACHMENT,
+			"type": AmplifyRtnPasskeysDelegate.PUBLIC_KEY_TYPE,
+			"response": [
+				"attestationObject": rawAttestationObject.toBase64UrlEncodedString(),
+				"clientDataJSON": rawClientDataJSON.toBase64UrlEncodedString(),
+				"transports": AmplifyRtnPasskeysDelegate.PLATFORM_TRANSPORTS,
+			],
+		]
 	}
 
 	func authorizationController(
