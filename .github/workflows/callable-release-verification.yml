@@ -3,7 +3,7 @@ name: Release Verification Tests
 on:
   workflow_call:
     secrets:
-      GH_TOKEN_STAGING_READ:
+      AWS_AMPLIFY_OPS_APP_PRIVATE_KEY:
         required: true
       CYPRESS_GOOGLE_CLIENTID:
         required: true
