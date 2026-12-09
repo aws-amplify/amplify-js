@@ -14,7 +14,7 @@ This package contains the AWS Amplify DataStore category and is intended for int
 
 ---
 
-## **👋 Note For Contributers: 👋**
+## **👋 Note For Contributors: 👋**
 
 _**Please update these docs any time you find something that is incorrect or lacking. In particular, if a line in the docs prompts a question, take a moment to figure out the answer, then update the docs with the necessary detail.**_
 
@@ -31,7 +31,7 @@ Before you start reading through these docs, take a moment to understand [how Da
 - [Conflict Resolution](docs/conflict-resolution.md)
 - [Contributing](docs/contributing.md)
 - [DataStore Lifecycle Events ("Start", "Stop", "Clear")](docs/datastore-lifecycle-events.md)
-  - This explains how DataStore fundementally works, and is a great place to start.
+  - This explains how DataStore fundamentally works, and is a great place to start.
 - [Getting Started](docs/getting-started.md) (Running against a sample app, etc.)
 - [Namespaces](docs/namespaces.md)
 - [How DataStore uses Observables](docs/observables.md)

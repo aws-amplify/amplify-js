@@ -19,7 +19,7 @@
 7. Turn on DEBUG logging (`ConsoleLogger.LOG_LEVEL = "DEBUG";`) at the root of your project, and inspect the logs in the console while using your app. Additionally, [enable hub events](https://docs.amplify.aws/lib/datastore/datastore-events/q/platform/js#usage) for DataStore.
 8. The best way to understand DataStore events is to place several debuggers or breakpoints throughout DataStore.
     - With logging / Hub events enabled, you can see what operations DataStore is performing (i.e. start, sync, etc.) as you step through with the debugger.
-9. Testing offline scenerios / concurrent user sessions is a useful way to test the full functionality of DataStore, and to fully understand how the sync process actually works.
+9. Testing offline scenarios / concurrent user sessions is a useful way to test the full functionality of DataStore, and to fully understand how the sync process actually works.
 10. Next steps:
     - Create a React Native example (uses a different storage type)
     - Try more complex schema types

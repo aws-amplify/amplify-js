@@ -41,7 +41,7 @@
 
 - #### 4.2 Sync Engine is started (`syncSubscription = this.sync.start(`)
     - **4.2.1 Subscribe to the Sync Engine**
-      - Messages from this subscription are emmited as Hub events for DataStore
+      - Messages from this subscription are emitted as Hub events for DataStore
       - When ready, we call `initResolve`
       - If unauthorized, DS keeps working, as we may have publicly readable models
       - If a validation error occurs, DataStore Sync breaks entirely
@@ -66,7 +66,7 @@
         - There are two mechanisms:
             - Base sync - retrieve all records up to total sync value
             - Delta sync - one table per model, one delta sync table per DS store
-        - AppSync makse the final decision regarding which sync (base vs delta) to perform
+        - AppSync makes the final decision regarding which sync (base vs delta) to perform
             - The client sends the last sync param with the sync query, service then compares the diff
             - There is a TTL on all delta sync table records
             - To find the TTL within the AppSync Console, see "Update Data Source"
