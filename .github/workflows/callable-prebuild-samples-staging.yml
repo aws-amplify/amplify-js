@@ -17,5 +17,5 @@ jobs:
       - name: Setup samples staging
         uses: ./amplify-js/.github/actions/setup-samples-staging
         with:
-          APP_ID: ${{ vars.AWS_AMPLIFY_OPS_APP_ID }}
+          CLIENT_ID: ${{ vars.AWS_AMPLIFY_OPS_APP_CLIENT_ID }}
           APP_PRIVATE_KEY: ${{ secrets.AWS_AMPLIFY_OPS_APP_PRIVATE_KEY }}

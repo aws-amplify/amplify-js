@@ -2,8 +2,8 @@ name: Setup Amplify Integration Test Package
 description: Checks out "amplify-js-samples-staging" and builds the package with caching
 
 inputs:
-  APP_ID:
-    description: The ID of the aws-amplify-ops-app GitHub App
+  CLIENT_ID:
+    description: The client ID of the aws-amplify-ops-app GitHub App
     required: true
   APP_PRIVATE_KEY:
     description: The private key of the aws-amplify-ops-app GitHub App
@@ -26,7 +26,7 @@ runs:
       id: app-token
       uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
       with:
-        app-id: ${{ inputs.APP_ID }}
+        client-id: ${{ inputs.CLIENT_ID }}
         private-key: ${{ inputs.APP_PRIVATE_KEY }}
         repositories: amplify-js-samples-staging
         permission-contents: read
