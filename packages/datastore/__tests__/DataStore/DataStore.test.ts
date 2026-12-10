@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { inspect } from 'util';
 import { decodeTime } from 'ulid';
 import { from, of } from 'rxjs';
 import {
@@ -571,6 +572,44 @@ describe('DataStore tests', () => {
 			DataStore.observe(Model).subscribe(jest.fn());
 
 			expect(storage).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	describe('Default error handler', () => {
+		test('logs the error without the records it carries', () => {
+			DataStore.configure({});
+
+			const localModel = {
+				id: 'invented-id-DO-NOT-USE',
+				email: 'invented-local@example.invalid',
+				field1: 'invented-local-DO-NOT-USE',
+			};
+			const remoteModel = {
+				id: 'invented-id-DO-NOT-USE',
+				email: 'invented-remote@example.invalid',
+				field1: 'invented-remote-DO-NOT-USE',
+			};
+			const cause = Object.assign(new Error('Conflict resolver rejects'), {
+				data: remoteModel,
+			});
+
+			(DataStore as any).errorHandler({
+				message: 'Conflict resolver rejects',
+				errorType: 'Unknown',
+				model: 'Model',
+				operation: 'Update',
+				process: 'mutate',
+				localModel,
+				remoteModel,
+				cause,
+			});
+
+			expect(consoleWarn).toHaveBeenCalledTimes(1);
+			const logged = inspect(consoleWarn.mock.calls[0], { depth: null });
+			expect(logged).toContain('Conflict resolver rejects');
+			expect(logged).toContain('Update');
+			expect(logged).not.toContain('invented-local');
+			expect(logged).not.toContain('invented-remote');
 		});
 	});
 });
