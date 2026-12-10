@@ -2,8 +2,11 @@ name: Setup Amplify Integration Test Package
 description: Checks out "amplify-js-samples-staging" and builds the package with caching
 
 inputs:
-  GH_TOKEN_STAGING_READ:
-    description: The token that grants read access to the sample staging repo
+  CLIENT_ID:
+    description: The client ID of the aws-amplify-ops-app GitHub App
+    required: true
+  APP_PRIVATE_KEY:
+    description: The private key of the aws-amplify-ops-app GitHub App
     required: true
 
 runs:
@@ -19,12 +22,21 @@ runs:
           /home/runner/.cache/Cypress
       env:
         SEGMENT_DOWNLOAD_TIMEOUT_MINS: 2
+    - name: Generate ops app token
+      id: app-token
+      uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      with:
+        client-id: ${{ inputs.CLIENT_ID }}
+        private-key: ${{ inputs.APP_PRIVATE_KEY }}
+        repositories: amplify-js-samples-staging
+        permission-contents: read
+
     - name: Checkout staging repo
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       with:
         repository: ${{ github.repository_owner }}/amplify-js-samples-staging
         path: amplify-js-samples-staging
-        token: ${{ inputs.GH_TOKEN_STAGING_READ }}
+        token: ${{ steps.app-token.outputs.token }}
 
     # We test on the staging branch that corresponds to the amplify-js branch
     #   when it exists and test on the default branch `main` otherwise

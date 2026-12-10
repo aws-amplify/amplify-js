@@ -34,7 +34,7 @@ jobs:
   # Job 2: Run release verification tests on every commit
   release-verification:
     secrets:
-      GH_TOKEN_STAGING_READ: ${{ secrets.GH_TOKEN_STAGING_READ }}
+      AWS_AMPLIFY_OPS_APP_PRIVATE_KEY: ${{ secrets.AWS_AMPLIFY_OPS_APP_PRIVATE_KEY }}
       CYPRESS_GOOGLE_CLIENTID: ${{ secrets.CYPRESS_GOOGLE_CLIENTID }}
       CYPRESS_GOOGLE_CLIENT_SECRET: ${{ secrets.CYPRESS_GOOGLE_CLIENT_SECRET }}
       CYPRESS_GOOGLE_REFRESH_TOKEN: ${{ secrets.CYPRESS_GOOGLE_REFRESH_TOKEN }}
@@ -57,7 +57,6 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           path: amplify-js
-          token: ${{ secrets.GH_TOKEN_AMPLIFY_JS_WRITE }}
           fetch-depth: 0
 
       - name: Setup node and build the repository
@@ -81,11 +80,19 @@ jobs:
     needs: publish
     runs-on: ubuntu-latest
     steps:
+      - name: Generate ops app token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.AWS_AMPLIFY_OPS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AWS_AMPLIFY_OPS_APP_PRIVATE_KEY }}
+          repositories: amplify-js
+
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           path: amplify-js
-          token: ${{ secrets.GH_TOKEN_AMPLIFY_JS_WRITE }}
+          token: ${{ steps.app-token.outputs.token }}
 
       - name: Setup node and build the repository
         uses: ./amplify-js/.github/actions/node-and-build
@@ -114,5 +121,5 @@ jobs:
   update-external-docs:
     needs: update-local-docs
     secrets:
-      GH_TOKEN_AMPLIFY_JS_WRITE: ${{ secrets.GH_TOKEN_AMPLIFY_JS_WRITE }}
+      AWS_AMPLIFY_OPS_APP_PRIVATE_KEY: ${{ secrets.AWS_AMPLIFY_OPS_APP_PRIVATE_KEY }}
     uses: ./.github/workflows/callable-docs-update.yml

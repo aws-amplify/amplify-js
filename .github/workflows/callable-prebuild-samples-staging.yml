@@ -3,7 +3,7 @@ name: Prebuild AmplifyJsSamplesStaging
 on:
   workflow_call:
     secrets:
-      GH_TOKEN_STAGING_READ:
+      AWS_AMPLIFY_OPS_APP_PRIVATE_KEY:
         required: true
 jobs:
   pre-staging:
@@ -17,4 +17,5 @@ jobs:
       - name: Setup samples staging
         uses: ./amplify-js/.github/actions/setup-samples-staging
         with:
-          GH_TOKEN_STAGING_READ: ${{ secrets.GH_TOKEN_STAGING_READ }}
+          CLIENT_ID: ${{ vars.AWS_AMPLIFY_OPS_APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.AWS_AMPLIFY_OPS_APP_PRIVATE_KEY }}
