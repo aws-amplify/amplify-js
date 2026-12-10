@@ -47,18 +47,39 @@ export async function fetchDevices(
 			endpointOverride: userPoolEndpoint,
 		}),
 	});
-	const response = await listDevices(
-		{
-			region: getRegionFromUserPoolId(userPoolId),
-			userAgentValue: getAuthUserAgentValue(AuthAction.FetchDevices),
-		},
-		{
-			AccessToken: tokens.accessToken.toString(),
-			Limit: MAX_DEVICES,
-		},
-	);
+	// ListDevices pages through every device record of the user, remembered or
+	// not, and returns only the remembered devices of each page, so a page can
+	// be empty and still carry a PaginationToken: every page has to be read.
+	const devicesByKey = new Map<string, DeviceType>();
+	const seenTokens = new Set<string>();
+	let paginationToken: string | undefined;
+	do {
+		const response = await listDevices(
+			{
+				region: getRegionFromUserPoolId(userPoolId),
+				userAgentValue: getAuthUserAgentValue(AuthAction.FetchDevices),
+			},
+			{
+				AccessToken: tokens.accessToken.toString(),
+				Limit: MAX_DEVICES,
+				PaginationToken: paginationToken,
+			},
+		);
+		// A device removed between two page reads can shift a later device onto
+		// both pages.
+		for (const device of response.Devices ?? []) {
+			if (device.DeviceKey && !devicesByKey.has(device.DeviceKey)) {
+				devicesByKey.set(device.DeviceKey, device);
+			}
+		}
+		// A token Cognito already returned would make this loop forever.
+		const nextToken = response.PaginationToken;
+		paginationToken =
+			nextToken && !seenTokens.has(nextToken) ? nextToken : undefined;
+		if (paginationToken) seenTokens.add(paginationToken);
+	} while (paginationToken);
 
-	return parseDevicesResponse(response.Devices ?? []);
+	return parseDevicesResponse([...devicesByKey.values()]);
 }
 
 const parseDevicesResponse = async (
