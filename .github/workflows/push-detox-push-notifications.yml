@@ -1,0 +1,22 @@
+name: Push - Detox push notifications
+
+# Temporary: runs the customer profiles push Detox test against the
+# amplify-js-samples-staging branch of the same name. Not for merge.
+
+concurrency:
+  group: push-detox-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - fix/customer-profiles-push-badge-baseline
+
+jobs:
+  detox:
+    secrets: inherit
+    uses: ./.github/workflows/callable-e2e-test-detox.yml
+    with:
+      test_name: integ_rn_ios_push_notifications_customer_profiles
+      working_directory: amplify-js-samples-staging/samples/react-native/push-notifications/CustomerProfilesPushApp
+      timeout_minutes: 120
