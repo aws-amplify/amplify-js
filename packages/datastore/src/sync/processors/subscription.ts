@@ -49,6 +49,12 @@ import { getSubscriptionErrorType } from './errorMaps';
 
 const logger = new ConsoleLogger('DataStore');
 
+const SKIPPING_SUBSCRIPTION_REMEDIATION =
+	'This typically means the incoming record is missing fields that DataStore needs to apply the change locally. ' +
+	'A common cause is a record being created or updated outside of DataStore (for example with a direct GraphQL mutation) ' +
+	'whose mutation does not return every field of the model. Update the mutation to return all of the model fields, ' +
+	'or let DataStore perform the write instead.';
+
 export enum CONTROL_MSG {
 	CONNECTED = 'CONNECTED',
 }
@@ -426,7 +432,7 @@ class SubscriptionProcessor {
 														logger.warn(
 															`Skipping incoming subscription. Messages: ${messages.join(
 																'\n',
-															)}`,
+															)}\n${SKIPPING_SUBSCRIPTION_REMEDIATION}`,
 														);
 
 														this.drainBuffer();
