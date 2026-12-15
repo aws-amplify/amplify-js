@@ -276,5 +276,39 @@ describe('autoSignIn()', () => {
 			expect(autoSignInResult.nextStep.signInStep).toBe('DONE');
 			expect(autoSignInStore.getState()).toMatchObject({ active: false });
 		});
+
+		it('should clear the autoSignIn timeout when confirmSignUp completes', async () => {
+			mockCacheCognitoTokens.mockResolvedValue(undefined);
+			mockDispatchSignedInHubEvent.mockResolvedValue(undefined);
+
+			await signUp({
+				username: user1.username,
+				password: user1.password,
+				options: {
+					userAttributes: { email: user1.email },
+					autoSignIn: {
+						authFlowType: 'USER_AUTH',
+					},
+				},
+			});
+
+			await confirmSignUp({
+				username: user1.username,
+				confirmationCode: '123456',
+			});
+
+			// Advance past MAX_AUTOSIGNIN_POLLING_MS (3 minutes) before calling autoSignIn()
+			jest.advanceTimersByTime(3 * 60 * 1000);
+
+			expect(autoSignInStore.getState()).toMatchObject({
+				active: true,
+				username: user1.username,
+				session: 'ASDFGHJKL',
+			});
+
+			const autoSignInResult = await autoSignIn();
+			expect(autoSignInResult.isSignedIn).toBe(true);
+			expect(autoSignInResult.nextStep.signInStep).toBe('DONE');
+		});
 	});
 });

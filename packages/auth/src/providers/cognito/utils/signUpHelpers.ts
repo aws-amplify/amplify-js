@@ -28,6 +28,7 @@ export function handleCodeAutoSignIn(signInInput: SignInInput) {
 						});
 						setAutoSignIn(autoSignInWithCode(signInInput));
 						stopHubListener();
+						clearTimeout(timeOutId);
 					}
 				}
 			}
@@ -37,7 +38,6 @@ export function handleCodeAutoSignIn(signInInput: SignInInput) {
 	// This will stop the listener if confirmSignUp is not resolved.
 	const timeOutId = setTimeout(() => {
 		stopHubListener();
-		clearTimeout(timeOutId);
 		resetAutoSignIn();
 	}, MAX_AUTOSIGNIN_POLLING_MS);
 }
