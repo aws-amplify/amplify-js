@@ -38,12 +38,13 @@ export class ReconnectionMonitor {
 				this.reconnectIntervalId === undefined
 			) {
 				this.reconnectSetTimeoutId = setTimeout(() => {
-					// Reconnect now
-					this._triggerReconnect();
+					this.reconnectSetTimeoutId = undefined;
 					// Retry reconnect every periodically until it works
 					this.reconnectIntervalId = setInterval(() => {
 						this._triggerReconnect();
 					}, RECONNECT_INTERVAL);
+					// Reconnect now
+					this._triggerReconnect();
 				}, RECONNECT_DELAY);
 			}
 		}
@@ -64,6 +65,7 @@ export class ReconnectionMonitor {
 	 * Complete all reconnect observers
 	 */
 	close() {
+		this.record(ReconnectEvent.HALT_RECONNECT);
 		this.reconnectObservers.forEach(reconnectObserver => {
 			reconnectObserver.complete?.();
 		});
