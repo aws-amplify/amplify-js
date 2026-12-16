@@ -180,4 +180,99 @@ describe('resolveLocationsForCurrentSession', () => {
 			},
 		]);
 	});
+
+	it('should match exact groups<Name> key rather than substring group names', () => {
+		const result = resolveLocationsForCurrentSession({
+			buckets: {
+				bucket1: {
+					bucketName: 'bucket1',
+					region: 'region1',
+					paths: {
+						'superadmin-only/*': {
+							groupssuperadmin: ['get', 'list', 'write', 'delete'],
+						},
+						'shared/*': {
+							groupssuperadmin: ['get', 'list', 'write', 'delete'],
+							groupsadmin: ['get', 'list'],
+						},
+					},
+				},
+			},
+			isAuthenticated: true,
+			identityId: '12345',
+			userGroup: 'admin',
+		});
+
+		expect(result).toEqual([
+			{
+				type: 'PREFIX',
+				permission: ['get', 'list'],
+				bucket: 'bucket1',
+				prefix: 'shared/*',
+			},
+		]);
+	});
+
+	it('should not match guest, entityidentity, or authenticated as group keys', () => {
+		const buckets: Record<string, BucketInfo> = {
+			bucket1: {
+				bucketName: 'bucket1',
+				region: 'region1',
+				paths: {
+					'public/*': {
+						guest: ['get', 'list'],
+					},
+					// eslint-disable-next-line no-template-curly-in-string
+					'protected/${cognito-identity.amazonaws.com:sub}/*': {
+						entityidentity: ['get', 'list', 'write', 'delete'],
+					},
+				},
+			},
+		};
+
+		expect(
+			resolveLocationsForCurrentSession({
+				buckets,
+				isAuthenticated: true,
+				identityId: '12345',
+				userGroup: 'guest',
+			}),
+		).toEqual([]);
+
+		expect(
+			resolveLocationsForCurrentSession({
+				buckets,
+				isAuthenticated: true,
+				identityId: '12345',
+				userGroup: 'entity',
+			}),
+		).toEqual([]);
+
+		expect(
+			resolveLocationsForCurrentSession({
+				buckets: {
+					bucket1: {
+						bucketName: 'bucket1',
+						region: 'region1',
+						paths: {
+							'auth-and-group/*': {
+								authenticated: ['get'],
+								groupsauth: ['list'],
+							},
+						},
+					},
+				},
+				isAuthenticated: true,
+				identityId: '12345',
+				userGroup: 'auth',
+			}),
+		).toEqual([
+			{
+				type: 'PREFIX',
+				permission: ['get', 'list'],
+				bucket: 'bucket1',
+				prefix: 'auth-and-group/*',
+			},
+		]);
+	});
 });
