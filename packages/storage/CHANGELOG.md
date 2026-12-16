@@ -1,5 +1,11 @@
 # Change Log
 
+## 6.18.1
+
+### Patch Changes
+
+- [#15041](https://github.com/aws-amplify/amplify-js/pull/15041) [`d1d038e`](https://github.com/aws-amplify/amplify-js/commit/d1d038eabdbe8644e725ac47a2659277b7a0d18f) Thanks [@sanketpatel32](https://github.com/sanketpatel32)! - fix(storage): preserve bucket in DeleteObjects path-style URLs
+
 ## 6.18.0
 
 ### Minor Changes

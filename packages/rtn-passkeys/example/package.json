@@ -14,7 +14,7 @@
 		"@aws-amplify/react-native": "1.4.0",
 		"@aws-amplify/rtn-passkeys": "1.2.0",
 		"@react-native-async-storage/async-storage": "^2.1.2",
-		"aws-amplify": "6.22.3",
+		"aws-amplify": "6.22.4",
 		"react": "19.2.3",
 		"react-native": "0.87.1",
 		"react-native-get-random-values": "^1.11.0"

@@ -1,5 +1,15 @@
 # Change Log
 
+## 6.22.4
+
+### Patch Changes
+
+- Updated dependencies [[`5c4b945`](https://github.com/aws-amplify/amplify-js/commit/5c4b9456987885f988c4470a0d1290d209cdf036), [`b4dfdf6`](https://github.com/aws-amplify/amplify-js/commit/b4dfdf61495ed5dc501d293af79d4efb9e9e2afa), [`d1d038e`](https://github.com/aws-amplify/amplify-js/commit/d1d038eabdbe8644e725ac47a2659277b7a0d18f)]:
+  - @aws-amplify/auth@6.22.1
+  - @aws-amplify/storage@6.18.1
+  - @aws-amplify/api@6.4.5
+  - @aws-amplify/datastore@5.1.16
+
 ## 6.22.3
 
 ### Patch Changes
