@@ -65,7 +65,10 @@ export class EventBuffer<T> {
 		}
 
 		const { flushSize, flushInterval } = this.config;
-		setInterval(() => {
+		// Retain the interval handle: without it, `release()` has nothing to
+		// clear and every buffer keeps ticking (and stays reachable through the
+		// interval closure) for the rest of the process.
+		this.timer = setInterval(() => {
 			this.submitEvents(flushSize);
 		}, flushInterval);
 	}

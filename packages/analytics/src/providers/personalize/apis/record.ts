@@ -2,12 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
+	AWSCredentials,
 	AnalyticsAction,
 	resolveCtxArgs,
 } from '@aws-amplify/core/internals/utils';
 import { AmplifyContext, ConsoleLogger } from '@aws-amplify/core';
 
-import { RecordInput } from '../types';
+import {
+	PersonalizeBufferConfig,
+	PersonalizeBufferEvent,
+	RecordInput,
+} from '../types';
 import {
 	autoTrackMedia,
 	getEventBuffer,
@@ -27,6 +32,56 @@ import {
 import { AnalyticsValidationErrorCode } from '../../../errors';
 
 const logger = new ConsoleLogger('Personalize');
+
+type EventBufferConfigOfSession = Pick<
+	PersonalizeBufferConfig,
+	'region' | 'bufferSize' | 'flushSize' | 'flushInterval'
+>;
+
+/**
+ * Returns the event buffer of the session that the given credentials belong to.
+ */
+const getEventBufferOfSession = (
+	{ region, bufferSize, flushSize, flushInterval }: EventBufferConfigOfSession,
+	{
+		credentials,
+		identityId,
+	}: { credentials: AWSCredentials; identityId?: string },
+) =>
+	getEventBuffer({
+		region,
+		bufferSize,
+		flushSize,
+		flushInterval,
+		credentials,
+		identityId,
+		userAgentValue: getAnalyticsUserAgentString(AnalyticsAction.Record),
+	});
+
+/**
+ * Appends an event to the event buffer of the session that is current when the call is made, flushing the
+ * buffer when it is full.
+ */
+const recordToCurrentEventBuffer = (
+	ctx: AmplifyContext,
+	config: EventBufferConfigOfSession,
+	event: PersonalizeBufferEvent,
+): void => {
+	resolveCredentials(ctx)
+		.then(session => {
+			const eventBuffer = getEventBufferOfSession(config, session);
+
+			eventBuffer.append(event);
+
+			if (eventBuffer.length >= config.bufferSize) {
+				eventBuffer.flushAll();
+			}
+		})
+		.catch(e => {
+			logger.warn('Failed to record event.', e);
+		});
+};
+
 export function record(ctx: AmplifyContext, input: RecordInput): void;
 
 /**
@@ -65,10 +120,9 @@ export function record(...args: any[]): void {
 		return;
 	}
 
-	const { region, trackingId, bufferSize, flushSize, flushInterval } =
-		resolveConfig(ctx);
+	const { trackingId, ...eventBufferConfig } = resolveConfig(ctx);
 	resolveCredentials(ctx)
-		.then(async ({ credentials, identityId }) => {
+		.then(async session => {
 			const timestamp = Date.now();
 			const { sessionId: cachedSessionId, userId: cachedUserId } =
 				await resolveCachedSession();
@@ -85,15 +139,7 @@ export function record(...args: any[]): void {
 			const { sessionId: updatedSessionId, userId: updatedUserId } =
 				await resolveCachedSession();
 
-			const eventBuffer = getEventBuffer({
-				region,
-				flushSize,
-				flushInterval,
-				bufferSize,
-				credentials,
-				identityId,
-				userAgentValue: getAnalyticsUserAgentString(AnalyticsAction.Record),
-			});
+			const eventBuffer = getEventBufferOfSession(eventBufferConfig, session);
 
 			if (eventType === MEDIA_AUTO_TRACK_EVENT_TYPE) {
 				autoTrackMedia(
@@ -107,7 +153,13 @@ export function record(...args: any[]): void {
 							properties,
 						},
 					},
-					eventBuffer,
+					// Media events keep arriving after this call returns, and the buffer resolved above is
+					// released when the identity or the credentials change. Resolve the buffer again for every
+					// event, as this function does for every call, so the events follow the session that is
+					// current when they are recorded.
+					event => {
+						recordToCurrentEventBuffer(ctx, eventBufferConfig, event);
+					},
 				);
 			} else {
 				eventBuffer.append({
@@ -123,7 +175,7 @@ export function record(...args: any[]): void {
 				});
 			}
 
-			if (eventBuffer.length >= bufferSize) {
+			if (eventBuffer.length >= eventBufferConfig.bufferSize) {
 				eventBuffer.flushAll();
 			}
 		})
