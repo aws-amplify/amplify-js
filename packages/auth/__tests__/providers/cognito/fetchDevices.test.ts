@@ -107,6 +107,76 @@ describe('fetchDevices', () => {
 		expect(mockListDevices).toHaveBeenCalledTimes(1);
 	});
 
+	it('should read every page when a page is empty but carries a pagination token', async () => {
+		mockListDevices
+			.mockResolvedValueOnce({
+				Devices: [],
+				PaginationToken: 'page-2',
+				$metadata: {},
+			})
+			.mockResolvedValueOnce({
+				Devices: [clientResponseDevice],
+				$metadata: {},
+			});
+
+		const devices = await fetchDevices(mockCtx);
+
+		expect(devices.map(({ id }) => id)).toEqual([apiOutputDevice.id]);
+		expect(mockListDevices).toHaveBeenCalledTimes(2);
+		expect(mockListDevices).toHaveBeenNthCalledWith(
+			1,
+			expect.anything(),
+			expect.objectContaining({ PaginationToken: undefined }),
+		);
+		expect(mockListDevices).toHaveBeenNthCalledWith(
+			2,
+			expect.anything(),
+			expect.objectContaining({
+				AccessToken: mockAccessToken,
+				Limit: 60,
+				PaginationToken: 'page-2',
+			}),
+		);
+	});
+
+	it('should return a device listed on two pages once', async () => {
+		const otherDevice = { ...clientResponseDevice, DeviceKey: 'OtherKey' };
+		mockListDevices
+			.mockResolvedValueOnce({
+				Devices: [clientResponseDevice],
+				PaginationToken: 'page-2',
+				$metadata: {},
+			})
+			.mockResolvedValueOnce({
+				Devices: [clientResponseDevice, otherDevice],
+				$metadata: {},
+			});
+
+		const devices = await fetchDevices(mockCtx);
+
+		expect(devices.map(({ id }) => id)).toEqual(['DeviceKey', 'OtherKey']);
+	});
+
+	it('should stop when the service returns a pagination token it already returned', async () => {
+		const otherDevice = { ...clientResponseDevice, DeviceKey: 'OtherKey' };
+		mockListDevices
+			.mockResolvedValueOnce({
+				Devices: [clientResponseDevice],
+				PaginationToken: 'page-2',
+				$metadata: {},
+			})
+			.mockResolvedValue({
+				Devices: [otherDevice],
+				PaginationToken: 'page-2',
+				$metadata: {},
+			});
+
+		const devices = await fetchDevices(mockCtx);
+
+		expect(devices.map(({ id }) => id)).toEqual(['DeviceKey', 'OtherKey']);
+		expect(mockListDevices).toHaveBeenCalledTimes(2);
+	});
+
 	it('invokes mockCreateCognitoUserPoolEndpointResolver with expected endpointOverride', async () => {
 		const expectedUserPoolEndpoint = 'https://my-custom-endpoint.com';
 		const customCtx = createMockAmplifyContext({
