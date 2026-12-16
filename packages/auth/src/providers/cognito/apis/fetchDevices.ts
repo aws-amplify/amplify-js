@@ -68,15 +68,14 @@ export async function fetchDevices(
 		// A device removed between two page reads can shift a later device onto
 		// both pages.
 		for (const device of response.Devices ?? []) {
-			if (device.DeviceKey && !devicesByKey.has(device.DeviceKey)) {
-				devicesByKey.set(device.DeviceKey, device);
-			}
+			const deviceKey = device.DeviceKey ?? '';
+			if (!devicesByKey.has(deviceKey)) devicesByKey.set(deviceKey, device);
 		}
 		// A token Cognito already returned would make this loop forever.
 		const nextToken = response.PaginationToken;
-		paginationToken =
-			nextToken && !seenTokens.has(nextToken) ? nextToken : undefined;
-		if (paginationToken) seenTokens.add(paginationToken);
+		if (!nextToken || seenTokens.has(nextToken)) break;
+		seenTokens.add(nextToken);
+		paginationToken = nextToken;
 	} while (paginationToken);
 
 	return parseDevicesResponse([...devicesByKey.values()]);
