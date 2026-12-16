@@ -1262,7 +1262,16 @@ function defaultConflictHandler(conflictData: SyncConflict): PersistentModel {
 }
 
 function defaultErrorHandler(error: SyncError<PersistentModel>): void {
-	logger.warn(error);
+	// localModel, remoteModel and cause can hold the user's records, so they are left out
+	logger.warn({
+		message: error.message,
+		errorType: error.errorType,
+		errorInfo: error.errorInfo,
+		recoverySuggestion: error.recoverySuggestion,
+		model: error.model,
+		process: error.process,
+		operation: error.operation,
+	});
 }
 
 function getModelConstructorByModelName(
