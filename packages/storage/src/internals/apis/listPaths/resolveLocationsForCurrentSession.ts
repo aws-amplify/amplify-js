@@ -18,10 +18,7 @@ const resolvePermissions = (
 	const authenticatedPermission = accessRule.authenticated;
 
 	if (groups) {
-		const selectedKey = Object.keys(accessRule).find(access =>
-			access.includes(groups),
-		);
-		const groupPermission = selectedKey ? accessRule[selectedKey] : undefined;
+		const groupPermission = accessRule[`groups${groups}`];
 
 		if (!authenticatedPermission && !groupPermission) {
 			return { permission: undefined };
