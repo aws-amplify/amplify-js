@@ -1,5 +1,13 @@
 # Change Log
 
+## 5.1.16
+
+### Patch Changes
+
+- Updated dependencies [[`a55ff14`](https://github.com/aws-amplify/amplify-js/commit/a55ff144f07eb83ec110465a2aa85165b0569582)]:
+  - @aws-amplify/api-graphql@4.10.4
+  - @aws-amplify/api@6.4.5
+
 ## 5.1.15
 
 ### Patch Changes

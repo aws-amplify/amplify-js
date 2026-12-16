@@ -1,6 +1,6 @@
 {
 	"name": "@aws-amplify/datastore",
-	"version": "5.1.15",
+	"version": "5.1.16",
 	"description": "AppSyncLocal support for aws-amplify",
 	"main": "./dist/cjs/index.js",
 	"module": "./dist/esm/index.mjs",
@@ -45,8 +45,8 @@
 		"src"
 	],
 	"dependencies": {
-		"@aws-amplify/api": "6.4.4",
-		"@aws-amplify/api-graphql": "4.10.3",
+		"@aws-amplify/api": "6.4.5",
+		"@aws-amplify/api-graphql": "4.10.4",
 		"buffer": "4.9.2",
 		"idb": "5.0.6",
 		"immer": "^11.1.9",

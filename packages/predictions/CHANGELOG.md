@@ -1,5 +1,12 @@
 # Change Log
 
+## 6.2.2
+
+### Patch Changes
+
+- Updated dependencies [[`d1d038e`](https://github.com/aws-amplify/amplify-js/commit/d1d038eabdbe8644e725ac47a2659277b7a0d18f)]:
+  - @aws-amplify/storage@6.18.1
+
 ## 6.2.1
 
 ### Patch Changes
