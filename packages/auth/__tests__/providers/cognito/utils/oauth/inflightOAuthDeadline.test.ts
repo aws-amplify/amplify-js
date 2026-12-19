@@ -11,6 +11,10 @@ import {
 } from '../../../../../src/providers/cognito/utils/signInWithRedirectStore';
 import { oAuthStore } from '../../../../../src/providers/cognito/utils/oauth/oAuthStore';
 import { resolveAndClearInflightPromises } from '../../../../../src/providers/cognito/utils/oauth/inflightPromise';
+import {
+	clearOAuthFlowInitiatedInThisContext,
+	markOAuthFlowInitiatedInThisContext,
+} from '../../../../../src/providers/cognito/utils/oauth/oauthFlowOwnership';
 import { attemptCompleteOAuthFlow } from '../../../../../src/providers/cognito/utils/oauth/attemptCompleteOAuthFlow';
 import { AuthTokenStore } from '../../../../../src/providers/cognito/tokenProvider/types';
 
@@ -193,6 +197,7 @@ describe('inflight OAuth blocking deadline', () => {
 		await drainMicrotasks();
 		resolveAndClearInflightPromises();
 		jest.restoreAllMocks();
+		clearOAuthFlowInitiatedInThisContext();
 		window.history.replaceState({}, '', '/');
 		jest.clearAllTimers();
 		jest.useRealTimers();
@@ -231,6 +236,54 @@ describe('inflight OAuth blocking deadline', () => {
 		expect(window.localStorage.getItem(deadlineKey)).not.toBeNull();
 		expect(window.localStorage.getItem(pkceKey)).toBe('test-pkce');
 		expect(window.localStorage.getItem(stateKey)).toBe('test-state');
+	});
+
+	it('does not park in the browsing context that initiated a full-page redirect', async () => {
+		await oAuthStore.storeOAuthInFlight(true);
+		await defaultStorage.setItem(pkceKey, 'test-pkce');
+		await defaultStorage.setItem(stateKey, 'owned-state');
+		markOAuthFlowInitiatedInThisContext(userPoolClientId, 'owned-state');
+
+		const waiter = park(createOrchestrator());
+		await drainMicrotasks();
+
+		expect(waiter.isSettled()).toBe(true);
+		await waiter.promise;
+		expect(window.localStorage.getItem(inflightKey)).toBe('true');
+		expect(window.localStorage.getItem(pkceKey)).toBe('test-pkce');
+		expect(window.localStorage.getItem(stateKey)).toBe('owned-state');
+	});
+
+	it('lets token consumers settle in the initiating context when the redirect never navigates away', async () => {
+		await oAuthStore.storeOAuthInFlight(true);
+		await defaultStorage.setItem(stateKey, 'owned-state');
+		markOAuthFlowInitiatedInThisContext(userPoolClientId, 'owned-state');
+		let settled = false;
+		const tokens = createSignedInOrchestrator()
+			.getTokens()
+			.then(result => {
+				settled = true;
+
+				return result;
+			});
+
+		await drainMicrotasks();
+
+		expect(settled).toBe(true);
+		expect(String((await tokens)?.accessToken)).toBe('prior-access-token');
+	});
+
+	it('continues to park when the inflight flow belongs to another browsing context', async () => {
+		await oAuthStore.storeOAuthInFlight(true);
+		await defaultStorage.setItem(stateKey, 'other-context-state');
+		markOAuthFlowInitiatedInThisContext(userPoolClientId, 'owned-state');
+
+		const waiter = park(createOrchestrator());
+		await drainMicrotasks();
+
+		expect(waiter.isSettled()).toBe(false);
+		await jest.advanceTimersByTimeAsync(OAUTH_INFLIGHT_TTL_MS + 1);
+		await waiter.promise;
 	});
 
 	it('releases parked waiters when another tab removes the inflight flag', async () => {

@@ -19,6 +19,10 @@ import {
 } from '../../../src/providers/cognito/utils/oauth';
 import { getAuthUserAgentValue, openAuthSession } from '../../../src/utils';
 import { createOAuthError } from '../../../src/providers/cognito/utils/oauth/createOAuthError';
+import {
+	clearOAuthFlowInitiatedInThisContext,
+	getOAuthStateInitiatedInThisContext,
+} from '../../../src/providers/cognito/utils/oauth/oauthFlowOwnership';
 import { signInWithRedirect } from '../../../src/providers/cognito/apis/signInWithRedirect';
 import type { OAuthStore } from '../../../src/providers/cognito/utils/types';
 import { mockAuthConfigWithOAuth } from '../../mockData';
@@ -119,6 +123,7 @@ describe('signInWithRedirect', () => {
 		mockHandleFailure.mockClear();
 		mockCompleteOAuthFlow.mockClear();
 		mockCreateOAuthError.mockClear();
+		clearOAuthFlowInitiatedInThisContext();
 
 		(oAuthStore.setAuthConfig as jest.Mock).mockClear();
 		(oAuthStore.storeOAuthInFlight as jest.Mock).mockClear();
@@ -286,6 +291,33 @@ describe('signInWithRedirect', () => {
 
 		expect(mockOpenAuthSession).not.toHaveBeenCalled();
 		expect(mockAuthSessionOpener).toHaveBeenCalled();
+	});
+
+	it('marks a default web redirect flow as owned by this browsing context', async () => {
+		await signInWithRedirect(mockCtx, {
+			provider: 'Apple',
+		});
+
+		expect(
+			getOAuthStateInitiatedInThisContext(
+				mockAuthConfigWithOAuth.Auth.Cognito.userPoolClientId,
+			),
+		).toBe(mockState);
+	});
+
+	it('does not mark a custom authSessionOpener flow as owned by this browsing context', async () => {
+		await signInWithRedirect(mockCtx, {
+			provider: 'Apple',
+			options: {
+				authSessionOpener: jest.fn(),
+			},
+		});
+
+		expect(
+			getOAuthStateInitiatedInThisContext(
+				mockAuthConfigWithOAuth.Auth.Cognito.userPoolClientId,
+			),
+		).toBeUndefined();
 	});
 
 	describe('specifications on Web', () => {
