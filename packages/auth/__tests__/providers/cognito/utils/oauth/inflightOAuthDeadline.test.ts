@@ -286,6 +286,24 @@ describe('inflight OAuth blocking deadline', () => {
 		await waiter.promise;
 	});
 
+	it('continues to park when an owned implicit OAuth response is present', async () => {
+		await oAuthStore.storeOAuthInFlight(true);
+		await defaultStorage.setItem(stateKey, 'owned-state');
+		markOAuthFlowInitiatedInThisContext(userPoolClientId, 'owned-state');
+		window.history.replaceState(
+			{},
+			'',
+			'/#access_token=test-token&state=owned-state',
+		);
+
+		const waiter = park(createOrchestrator());
+		await drainMicrotasks();
+
+		expect(waiter.isSettled()).toBe(false);
+		await jest.advanceTimersByTimeAsync(OAUTH_INFLIGHT_TTL_MS + 1);
+		await waiter.promise;
+	});
+
 	it('releases parked waiters when another tab removes the inflight flag', async () => {
 		await oAuthStore.storeOAuthInFlight(true);
 

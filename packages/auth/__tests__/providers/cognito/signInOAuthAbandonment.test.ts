@@ -84,6 +84,7 @@ describe('signIn OAuth abandonment', () => {
 		jest.clearAllMocks();
 		clearOAuthFlowInitiatedInThisContext();
 		window.localStorage.clear();
+		window.history.replaceState({}, '', '/');
 	});
 
 	it('clears an incomplete flow when the redirect never navigates away before password sign-in', async () => {
@@ -122,6 +123,23 @@ describe('signIn OAuth abandonment', () => {
 
 		expect(mockSignInWithSRP).toHaveBeenCalledTimes(1);
 		await expectStoredOAuthFlow(true, 'other-context-state');
+	});
+
+	it('does not clear an owned OAuth flow whose implicit response is present', async () => {
+		await storeOwnedInflightFlow();
+		window.history.replaceState(
+			{},
+			'',
+			'/#access_token=test-token&state=owned-state',
+		);
+
+		await signIn(mockCtx, {
+			username: 'username',
+			password: 'password',
+		});
+
+		expect(mockSignInWithSRP).toHaveBeenCalledTimes(1);
+		await expectStoredOAuthFlow(true, ownedState);
 	});
 
 	it('does not clear the OAuth flow when sign-in is rejected because a user is authenticated', async () => {

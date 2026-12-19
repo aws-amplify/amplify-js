@@ -19,7 +19,10 @@ import { assertServiceError } from '../../../errors/utils/assertServiceError';
 import { AuthError } from '../../../errors/AuthError';
 import { oAuthStore } from '../utils/oauth/oAuthStore';
 import { waitForInflightOAuth } from '../utils/oauth/inflightPromise';
-import { getOAuthStateInitiatedInThisContext } from '../utils/oauth/oauthFlowOwnership';
+import {
+	getOAuthStateInitiatedInThisContext,
+	hasOAuthResponseForStateInThisContext,
+} from '../utils/oauth/oauthFlowOwnership';
 import { ClientMetadata, CognitoAuthSignInDetails } from '../types';
 
 import {
@@ -56,15 +59,17 @@ export class TokenOrchestrator implements AuthTokenOrchestrator {
 					]);
 
 					// A full-page redirect destroys the JavaScript context that started it.
-					// If that same context is still running, the navigation did not commit
-					// (for example, a native provider sheet was presented and dismissed).
-					// It must not park on its own inflight state; blocking is only needed
-					// in the post-redirect page and in other tabs.
+					// If that same context is still running and no OAuth response is
+					// present, the navigation did not commit (for example, a native
+					// provider sheet was presented and dismissed). It must not park on
+					// its own inflight state; blocking is only needed in the
+					// post-redirect page and in other tabs.
 					const clientId = this.authConfig?.Cognito?.userPoolClientId;
 					if (
 						clientId !== undefined &&
 						oauthState !== null &&
-						oauthState === getOAuthStateInitiatedInThisContext(clientId)
+						oauthState === getOAuthStateInitiatedInThisContext(clientId) &&
+						!hasOAuthResponseForStateInThisContext(oauthState)
 					) {
 						return undefined;
 					}
