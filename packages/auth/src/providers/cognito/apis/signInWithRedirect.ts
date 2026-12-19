@@ -29,6 +29,7 @@ import {
 } from '../utils/oauth';
 import { createOAuthError } from '../utils/oauth/createOAuthError';
 import { listenForOAuthFlowCancellation } from '../utils/oauth/cancelOAuthFlow';
+import { markOAuthFlowInitiatedInThisContext } from '../utils/oauth/oauthFlowOwnership';
 import { OpenAuthSession } from '../../../utils/types';
 
 export async function signInWithRedirect(
@@ -131,7 +132,12 @@ const oauthSignIn = async ({
 	const { value, method, toCodeChallenge } = generateCodeVerifier(128);
 	const redirectUri = getRedirectUrl(oauthConfig.redirectSignIn);
 
-	if (isBrowser()) oAuthStore.storeOAuthInFlight(true);
+	if (isBrowser()) {
+		if (!authSessionOpener) {
+			markOAuthFlowInitiatedInThisContext(clientId, state);
+		}
+		oAuthStore.storeOAuthInFlight(true);
+	}
 	oAuthStore.storeOAuthState(state);
 	oAuthStore.storePKCE(value);
 
