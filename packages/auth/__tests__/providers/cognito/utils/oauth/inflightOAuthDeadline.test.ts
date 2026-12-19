@@ -238,7 +238,7 @@ describe('inflight OAuth blocking deadline', () => {
 		expect(window.localStorage.getItem(stateKey)).toBe('test-state');
 	});
 
-	it('does not park in the browsing context that initiated a full-page redirect', async () => {
+	it('does not park in the JavaScript context that initiated a full-page redirect', async () => {
 		await oAuthStore.storeOAuthInFlight(true);
 		await defaultStorage.setItem(pkceKey, 'test-pkce');
 		await defaultStorage.setItem(stateKey, 'owned-state');
@@ -273,7 +273,7 @@ describe('inflight OAuth blocking deadline', () => {
 		expect(String((await tokens)?.accessToken)).toBe('prior-access-token');
 	});
 
-	it('continues to park when the inflight flow belongs to another browsing context', async () => {
+	it('continues to park when the inflight flow belongs to another JavaScript context', async () => {
 		await oAuthStore.storeOAuthInFlight(true);
 		await defaultStorage.setItem(stateKey, 'other-context-state');
 		markOAuthFlowInitiatedInThisContext(userPoolClientId, 'owned-state');

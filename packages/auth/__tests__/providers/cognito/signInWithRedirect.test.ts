@@ -293,7 +293,7 @@ describe('signInWithRedirect', () => {
 		expect(mockAuthSessionOpener).toHaveBeenCalled();
 	});
 
-	it('marks a default web redirect flow as owned by this browsing context', async () => {
+	it('marks a default web redirect flow as owned by this JavaScript context', async () => {
 		await signInWithRedirect(mockCtx, {
 			provider: 'Apple',
 		});
@@ -305,7 +305,7 @@ describe('signInWithRedirect', () => {
 		).toBe(mockState);
 	});
 
-	it('does not mark a custom authSessionOpener flow as owned by this browsing context', async () => {
+	it('does not mark a custom authSessionOpener flow as owned by this JavaScript context', async () => {
 		await signInWithRedirect(mockCtx, {
 			provider: 'Apple',
 			options: {

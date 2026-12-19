@@ -55,7 +55,7 @@ export class TokenOrchestrator implements AuthTokenOrchestrator {
 						oAuthStore.loadOAuthInFlightDeadline(),
 					]);
 
-					// A full-page redirect destroys the browsing context that started it.
+					// A full-page redirect destroys the JavaScript context that started it.
 					// If that same context is still running, the navigation did not commit
 					// (for example, a native provider sheet was presented and dismissed).
 					// It must not park on its own inflight state; blocking is only needed
