@@ -19,8 +19,8 @@ export const getOAuthStateInitiatedInThisContext = (
 	clientId: string,
 ): string | undefined => oauthStatesInitiatedInThisContext.get(clientId);
 
-// Implicit responses can arrive through a fragment-only navigation, which
-// preserves this JavaScript context. Their presence means the flow is being
+// Implicit responses can arrive in the URL fragment. If that navigation
+// preserves this JavaScript context, their presence means the flow is being
 // completed rather than abandoned.
 export const hasOAuthResponseForStateInThisContext = (
 	state: string,
