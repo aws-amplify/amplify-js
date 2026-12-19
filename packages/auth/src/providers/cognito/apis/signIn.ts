@@ -11,6 +11,7 @@ import {
 import { assertUserNotAuthenticated } from '../utils/signInHelpers';
 import { SignInInput, SignInOutput } from '../types';
 import { AuthValidationErrorCode } from '../../../errors/types/validation';
+import { abandonOAuthFlowInitiatedInThisContext } from '../utils/oauth/oauthFlowOwnership';
 
 import { signInWithCustomAuth } from './signInWithCustomAuth';
 import { signInWithCustomSRPAuth } from './signInWithCustomSRPAuth';
@@ -46,6 +47,9 @@ export async function signIn(...args: any[]): Promise<SignInOutput> {
 
 	const authFlowType = input.options?.authFlowType;
 	await assertUserNotAuthenticated(ctx);
+	await abandonOAuthFlowInitiatedInThisContext(
+		ctx.resourcesConfig.Auth?.Cognito?.userPoolClientId,
+	);
 	switch (authFlowType) {
 		case 'USER_SRP_AUTH':
 			return signInWithSRP(ctx, input);
