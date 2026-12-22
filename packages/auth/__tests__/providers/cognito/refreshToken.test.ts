@@ -135,6 +135,61 @@ describe('refreshToken', () => {
 				endpointResolver: expectedEndpointResolver,
 			});
 		});
+
+		describe('clockDrift', () => {
+			const issuedAt = decodeJWT(mockAccessToken).payload.iat! * 1000;
+			const oneHour = 60 * 60 * 1000;
+			const refreshInput = {
+				tokens: {
+					accessToken: { payload: {} },
+					clockDrift: 0,
+					refreshToken: mockedRefreshToken,
+					username: mockedUsername,
+				},
+				authConfig: {
+					Cognito: {
+						userPoolId: 'us-east-1_aaaaaaa',
+						userPoolClientId: 'aaaaaaaaaaaa',
+					},
+				},
+				username: mockedUsername,
+			};
+
+			beforeEach(() => {
+				jest.useFakeTimers();
+			});
+
+			afterEach(() => {
+				jest.useRealTimers();
+			});
+
+			it('does not include the time spent waiting for the response', async () => {
+				jest.setSystemTime(issuedAt);
+				mockGetTokensFromRefreshToken.mockImplementationOnce(async () => {
+					jest.setSystemTime(issuedAt + oneHour);
+
+					return { AuthenticationResult: { AccessToken: mockAccessToken } };
+				});
+
+				const { clockDrift } = await refreshAuthTokens(refreshInput);
+
+				expect(clockDrift).toBe(0);
+			});
+
+			it.each([
+				['behind', -oneHour],
+				['ahead of', oneHour],
+			])(
+				'is the offset of a device clock %s the server clock',
+				async (_, offset) => {
+					jest.setSystemTime(issuedAt + offset);
+
+					const { clockDrift } = await refreshAuthTokens(refreshInput);
+
+					expect(clockDrift).toBe(-offset);
+				},
+			);
+		});
 	});
 
 	describe('negative cases', () => {

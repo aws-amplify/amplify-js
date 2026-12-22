@@ -38,6 +38,9 @@ const refreshAuthTokensFunction: TokenRefresher = async ({
 		}),
 	});
 
+	// The response can be handled long after the tokens were issued, e.g. when the
+	// device goes to sleep, so the clock drift is measured from the request time.
+	const requestedAt = Date.now();
 	const { AuthenticationResult } = await getTokensFromRefreshToken(
 		{ region },
 		{
@@ -60,7 +63,7 @@ const refreshAuthTokensFunction: TokenRefresher = async ({
 			message: 'iat not found in access token',
 		});
 	}
-	const clockDrift = iat * 1000 - new Date().getTime();
+	const clockDrift = iat * 1000 - requestedAt;
 
 	return {
 		accessToken,
