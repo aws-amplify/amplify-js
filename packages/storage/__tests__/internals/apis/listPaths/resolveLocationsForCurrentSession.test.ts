@@ -97,6 +97,27 @@ describe('resolveLocationsForCurrentSession', () => {
 		]);
 	});
 
+	it('should not match a group rule whose name merely contains the user group as a substring', () => {
+		const result = resolveLocationsForCurrentSession({
+			buckets: {
+				bucket1: {
+					bucketName: 'bucket1',
+					region: 'region1',
+					paths: {
+						'path1/*': {
+							groupssuperadmin: ['get', 'list', 'write', 'delete'],
+						},
+					},
+				},
+			},
+			isAuthenticated: true,
+			identityId: '12345',
+			userGroup: 'admin',
+		});
+
+		expect(result).toEqual([]);
+	});
+
 	it('should merge authenticated and group permissions (union, deduped) for paths with both rules', () => {
 		const result = resolveLocationsForCurrentSession({
 			buckets: {
