@@ -71,6 +71,7 @@ const getDataAccessDeserializer = async (
 		const contents = map(parsed, {
 			Credentials: ['Credentials', deserializeCredentials],
 			MatchedGrantTarget: 'MatchedGrantTarget',
+			MatchedInstanceArn: 'MatchedInstanceArn',
 		});
 
 		return {
