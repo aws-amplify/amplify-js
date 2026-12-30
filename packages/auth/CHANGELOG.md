@@ -1,5 +1,13 @@
 # Change Log
 
+## 6.22.1
+
+### Patch Changes
+
+- [#15046](https://github.com/aws-amplify/amplify-js/pull/15046) [`5c4b945`](https://github.com/aws-amplify/amplify-js/commit/5c4b9456987885f988c4470a0d1290d209cdf036) Thanks [@AP24110011695](https://github.com/AP24110011695)! - fix(auth): clear the code autoSignIn timeout when confirmSignUp completes
+
+- [#15054](https://github.com/aws-amplify/amplify-js/pull/15054) [`b4dfdf6`](https://github.com/aws-amplify/amplify-js/commit/b4dfdf61495ed5dc501d293af79d4efb9e9e2afa) Thanks [@belgac](https://github.com/belgac)! - fix(auth): fetchDevices reads every ListDevices page
+
 ## 6.22.0
 
 ### Minor Changes

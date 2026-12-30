@@ -1,5 +1,14 @@
 # Change Log
 
+## 6.2.4
+
+### Patch Changes
+
+- [#15057](https://github.com/aws-amplify/amplify-js/pull/15057) [`a55ff14`](https://github.com/aws-amplify/amplify-js/commit/a55ff144f07eb83ec110465a2aa85165b0569582) Thanks [@AP24110011695](https://github.com/AP24110011695)! - fix(api-graphql,pubsub): clear ReconnectionMonitor timers when halted synchronously or closed
+
+- Updated dependencies [[`5c4b945`](https://github.com/aws-amplify/amplify-js/commit/5c4b9456987885f988c4470a0d1290d209cdf036), [`b4dfdf6`](https://github.com/aws-amplify/amplify-js/commit/b4dfdf61495ed5dc501d293af79d4efb9e9e2afa)]:
+  - @aws-amplify/auth@6.22.1
+
 ## 6.2.3
 
 ### Patch Changes

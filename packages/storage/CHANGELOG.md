@@ -1,5 +1,13 @@
 # Change Log
 
+## 6.18.1
+
+### Patch Changes
+
+- [#15041](https://github.com/aws-amplify/amplify-js/pull/15041) [`d1d038e`](https://github.com/aws-amplify/amplify-js/commit/d1d038eabdbe8644e725ac47a2659277b7a0d18f) Thanks [@sanketpatel32](https://github.com/sanketpatel32)! - fix(storage): preserve bucket in DeleteObjects path-style URLs
+
+- [#15068](https://github.com/aws-amplify/amplify-js/pull/15068) [`cafdbdc`](https://github.com/aws-amplify/amplify-js/commit/cafdbdc2936b7d0b21bf156262b1923413f96df5) Thanks [@8dazo](https://github.com/8dazo)! - fix(storage): getDataAccess drops MatchedInstanceArn from the S3 Control response
+
 ## 6.18.0
 
 ### Minor Changes
