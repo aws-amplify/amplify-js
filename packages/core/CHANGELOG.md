@@ -1,5 +1,11 @@
 # Change Log
 
+## 6.19.4
+
+### Patch Changes
+
+- [#15064](https://github.com/aws-amplify/amplify-js/pull/15064) [`3df2e85`](https://github.com/aws-amplify/amplify-js/commit/3df2e85f3f9d7ca5592498b37bbcc65c2e5066f1) Thanks [@kidfjury-del](https://github.com/kidfjury-del)! - chore(core): remove the deprecated @types/uuid dependency, uuid ships its own types
+
 ## 6.19.3
 
 ### Patch Changes

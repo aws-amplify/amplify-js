@@ -78,7 +78,7 @@
 		"@aws-amplify/core": "^6.19.0"
 	},
 	"devDependencies": {
-		"@aws-amplify/core": "6.19.3"
+		"@aws-amplify/core": "6.19.4"
 	},
 	"size-limit": [
 		{
