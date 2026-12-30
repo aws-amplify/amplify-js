@@ -40,4 +40,36 @@ class AmplifyRtnPasskeysDelegateTests: XCTestCase,
 			passkeyDelegate._resultHandler as! AmplifyRtnPasskeysDelegateTests)
 	}
 
+	func testRegistrationResultReportsHybridAndInternalTransports() {
+		let result = AmplifyRtnPasskeysDelegate.registrationResult(
+			credentialID: Data("cred".utf8),
+			rawAttestationObject: Data("att".utf8),
+			rawClientDataJSON: Data("client".utf8),
+			isCrossPlatform: false)
+
+		XCTAssertEqual(result["id"] as? String, "Y3JlZA")
+		XCTAssertEqual(result["rawId"] as? String, "Y3JlZA")
+		XCTAssertEqual(result["type"] as? String, "public-key")
+		XCTAssertEqual(result["authenticatorAttachment"] as? String, "platform")
+
+		let response = result["response"] as? [String: Any]
+		XCTAssertEqual(response?["attestationObject"] as? String, "YXR0")
+		XCTAssertEqual(response?["clientDataJSON"] as? String, "Y2xpZW50")
+		XCTAssertEqual(response?["transports"] as? [String], ["hybrid", "internal"])
+	}
+
+	func testRegistrationResultReportsCrossPlatformAttachment() {
+		let result = AmplifyRtnPasskeysDelegate.registrationResult(
+			credentialID: Data("cred".utf8),
+			rawAttestationObject: Data("att".utf8),
+			rawClientDataJSON: Data("client".utf8),
+			isCrossPlatform: true)
+
+		XCTAssertEqual(
+			result["authenticatorAttachment"] as? String, "cross-platform")
+
+		let response = result["response"] as? [String: Any]
+		XCTAssertEqual(response?["transports"] as? [String], ["hybrid", "internal"])
+	}
+
 }

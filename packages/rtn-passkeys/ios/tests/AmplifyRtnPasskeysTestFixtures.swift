@@ -39,7 +39,7 @@ struct TestFixtures {
 				"clientDataJSON":
 					"eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiWTJoaGJHeGxibWRsTFhaaGJIVmwiLCJvcmlnaW4iOiJodHRwczovL2V4YW1wbGUuY29tIn0=",
 				"attestationObject": "bzJoZWxsb3dvcmxkZw==",
-				"transports": ["internal"],
+				"transports": ["hybrid", "internal"],
 			],
 		]
 	}
