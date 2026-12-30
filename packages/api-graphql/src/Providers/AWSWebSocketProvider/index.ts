@@ -442,6 +442,13 @@ export abstract class AWSWebSocketProvider {
 	}) {
 		const { query, variables } = options;
 
+		// A restart after a reconnect replaces this entry. Clear the start ack timer
+		// of the previous start, or it fails the restarted subscription after AppSync
+		// acknowledged it.
+		const { startAckTimeoutId: previousStartAckTimeoutId } =
+			this.subscriptionObserverMap.get(subscriptionId) ?? {};
+		if (previousStartAckTimeoutId) clearTimeout(previousStartAckTimeoutId);
+
 		this.subscriptionObserverMap.set(subscriptionId, {
 			observer,
 			query: query ?? '',
